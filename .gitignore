@@ -1,0 +1,40 @@
+## .NET backend
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.rsuser
+.env
+TestResults/
+
+## ASP.NET Core / local tooling
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+
+## React frontend / Vite
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.local
+
+## Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+## Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
