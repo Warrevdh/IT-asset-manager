@@ -1,6 +1,8 @@
 using backend.Controllers;
 using backend.Data;
 using backend.Models;
+using backend.Dtos;
+using backend.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -30,20 +32,20 @@ public class AssetsControllerTests
         await using var context = CreateContext();
         var controller = CreateController(context);
 
-        var asset = new Asset
+        var dto = new CreateAssetDto
         {
             Name = "Test Laptop",
             AssetTag = "LAP-001",
-            Type = "Laptop"
+            Type = AssetType.Laptop
         };
 
-        var result = await controller.CreateAsset(asset);
+        var result = await controller.CreateAsset(dto);
 
         var savedAsset = await context.Assets.SingleAsync();
 
         Assert.Equal("Test Laptop", savedAsset.Name);
         Assert.Equal("LAP-001", savedAsset.AssetTag);
-        Assert.Equal("Laptop", savedAsset.Type);
+        Assert.Equal(AssetType.Laptop, savedAsset.Type);
 
         Assert.IsType<CreatedAtActionResult>(result.Result);
     }
@@ -58,13 +60,13 @@ public class AssetsControllerTests
             {
                 Name = "Laptop",
                 AssetTag = "LAP-001",
-                Type = "Laptop"
+                Type = AssetType.Laptop
             },
             new Asset
             {
                 Name = "Printer",
                 AssetTag = "PRN-001",
-                Type = "Printer"
+                Type = AssetType.Printer
             });
 
         await context.SaveChangesAsync();
@@ -87,7 +89,7 @@ public class AssetsControllerTests
         {
             Name = "Desktop",
             AssetTag = "DESK-001",
-            Type = "Desktop"
+            Type = AssetType.Desktop
         };
 
         context.Assets.Add(asset);
@@ -121,7 +123,7 @@ public class AssetsControllerTests
         {
             Name = "Old Printer",
             AssetTag = "PRN-OLD",
-            Type = "Printer"
+            Type = AssetType.Printer
         };
 
         context.Assets.Add(asset);
@@ -145,5 +147,71 @@ public class AssetsControllerTests
         var result = await controller.DeleteAsset(999);
 
         Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task CreateAsset_WhenAssetTagAlreadyExists_ReturnsConflict()
+    {
+        await using var context = CreateContext();
+
+        context.Assets.Add(new Asset
+        {
+            Name = "Existing Laptop",
+            AssetTag = "LAP-001",
+            Type = AssetType.Laptop
+        });
+
+        await context.SaveChangesAsync();
+
+        var controller = CreateController(context);
+
+        var dto = new CreateAssetDto
+        {
+            Name = "Another Laptop",
+            AssetTag = "LAP-001",
+            Type = AssetType.Laptop
+        };
+
+        var result = await controller.CreateAsset(dto);
+
+        Assert.IsType<ConflictObjectResult>(result.Result);
+
+        Assert.Single(context.Assets);
+    }
+
+    [Fact]
+    public async Task UpdateAsset_WhenAssetTagBelongsToAnotherAsset_ReturnsConflict()
+    {
+        await using var context = CreateContext();
+
+        var asset1 = new Asset
+        {
+            Name = "Laptop 1",
+            AssetTag = "LAP-001",
+            Type = AssetType.Laptop
+        };
+
+        var asset2 = new Asset
+        {
+            Name = "Laptop 2",
+            AssetTag = "LAP-002",
+            Type = AssetType.Laptop
+        };
+
+        context.Assets.AddRange(asset1, asset2);
+        await context.SaveChangesAsync();
+
+        var controller = CreateController(context);
+
+        var updateDto = new UpdateAssetDto
+        {
+            Name = "Updated Laptop 2",
+            AssetTag = "LAP-001", // Attempting to use the tag of asset1
+            Type = AssetType.Laptop
+        };
+
+        var result = await controller.UpdateAsset(asset2.Id, updateDto);
+
+        Assert.IsType<ConflictObjectResult>(result);
     }
 }
