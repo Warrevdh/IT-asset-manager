@@ -1,15 +1,12 @@
 import type { Asset, CreateAsset } from "../types/Asset";
+import { handleApiResponse } from "./request";
 
 const API_URL = `${import.meta.env.VITE_API_URL}/api/assets`;
 
 export async function getAssets(): Promise<Asset[]> {
   const response = await fetch(API_URL);
 
-  if (!response.ok) {
-    throw new Error(`Failed to fetch assets: ${response.status}`);
-  }
-
-  return response.json();
+  return handleApiResponse<Asset[]>(response);
 }
 
 export async function createAsset(asset: CreateAsset): Promise<Asset> {
@@ -21,9 +18,5 @@ export async function createAsset(asset: CreateAsset): Promise<Asset> {
     body: JSON.stringify(asset),
   });
 
-  if (!response.ok) {
-    throw new Error(`Failed to create asset: ${response.status}`);
-  }
-
-  return response.json();
+  return handleApiResponse<Asset>(response);
 }
