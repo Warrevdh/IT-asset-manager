@@ -1,3 +1,5 @@
+using backend.Enums;
+
 namespace backend.Models;
 
 public class Asset
@@ -8,7 +10,7 @@ public class Asset
 
     public required string AssetTag { get; set; }
 
-    public required string Type { get; set; }
+    public AssetType Type { get; set; }
 
     public string? Brand { get; set; }
 
@@ -18,7 +20,7 @@ public class Asset
 
     public string? Location { get; set; }
 
-    public string Status { get; set; } = "Active";
+    public AssetStatus Status { get; set; } = AssetStatus.Active;
 
     public DateOnly? PurchaseDate { get; set; }
 }
