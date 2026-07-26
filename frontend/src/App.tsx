@@ -1,12 +1,7 @@
-import './App.css'
+import AssetsPage from "./pages/AssetsPage";
 
 function App() {
-  return (
-    <main>
-      <h1>IT Asset Manager</h1>
-      <p>Manage your organization's IT assets.</p>
-    </main>
-  )
+  return <AssetsPage />;
 }
 
-export default App
+export default App;
