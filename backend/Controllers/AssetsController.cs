@@ -1,5 +1,6 @@
 using backend.Data;
 using backend.Models;
+using backend.Dtos;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -39,29 +40,86 @@ public class AssetsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<Asset>> CreateAsset(Asset asset)
+    public async Task<ActionResult<AssetDto>> CreateAsset(CreateAssetDto assetDto)
     {
+        var assetTagExists = await _context.Assets
+            .AnyAsync(a => a.AssetTag == assetDto.AssetTag);
+
+        if (assetTagExists)
+        {
+            _logger.LogWarning(
+                "Attempted to create asset with duplicate tag {AssetTag}",
+                assetDto.AssetTag);
+
+            return Conflict(new
+            {
+                message = $"An asset with tag '{assetDto.AssetTag}' already exists."
+            });
+        }
+        
+        var asset = new Asset
+        {
+            Name = assetDto.Name,
+            AssetTag = assetDto.AssetTag,
+            Type = assetDto.Type,
+            Brand = assetDto.Brand,
+            Model = assetDto.Model,
+            SerialNumber = assetDto.SerialNumber,
+            Location = assetDto.Location,
+            Status = assetDto.Status,
+            PurchaseDate = assetDto.PurchaseDate
+        };
+
         _context.Assets.Add(asset);
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Created new asset with ID {AssetId}.", asset.Id);
 
+        var result = ToDto(asset);
+
         return CreatedAtAction(
             nameof(GetAsset),
             new { id = asset.Id },
-            asset);
+            result);
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> UpdateAsset(int id, Asset asset)
+    public async Task<IActionResult> UpdateAsset(int id, UpdateAssetDto assetDto)
     {
-        if (id != asset.Id)
+        var asset = await _context.Assets.FindAsync(id);
+
+        if (asset is null)
         {
-            _logger.LogWarning("Asset ID in the URL ({UrlId}) does not match the asset ID in the body ({BodyId}).", id, asset.Id);
-            return BadRequest();
+            _logger.LogWarning("Asset with ID {AssetId} not found.", id);
+            return NotFound();
         }
 
-        _context.Entry(asset).State = EntityState.Modified;
+        var assetTagExists = await _context.Assets
+            .AnyAsync(a => a.AssetTag == assetDto.AssetTag && a.Id != id);
+
+        if (assetTagExists)
+        {
+            _logger.LogWarning(
+                "Attempted to update asset {AssetId} with duplicate tag {AssetTag}",
+                id,
+                assetDto.AssetTag);
+
+            return Conflict(new
+            {
+                message = $"An asset with tag '{assetDto.AssetTag}' already exists."
+            });
+        }
+
+        // Update the asset properties
+        asset.Name = assetDto.Name;
+        asset.AssetTag = assetDto.AssetTag;
+        asset.Type = assetDto.Type;
+        asset.Brand = assetDto.Brand;
+        asset.Model = assetDto.Model;
+        asset.SerialNumber = assetDto.SerialNumber;
+        asset.Location = assetDto.Location;
+        asset.Status = assetDto.Status;
+        asset.PurchaseDate = assetDto.PurchaseDate;
 
         try
         {
@@ -99,5 +157,22 @@ public class AssetsController : ControllerBase
         _logger.LogInformation("Asset with ID {AssetId} deleted.", id);
 
         return NoContent();
+    }
+
+    private static AssetDto ToDto(Asset asset)
+    {
+        return new AssetDto
+        {
+            Id = asset.Id,
+            Name = asset.Name,
+            AssetTag = asset.AssetTag,
+            Type = asset.Type,
+            Brand = asset.Brand,
+            Model = asset.Model,
+            SerialNumber = asset.SerialNumber,
+            Location = asset.Location,
+            Status = asset.Status,
+            PurchaseDate = asset.PurchaseDate
+        };
     }
 }
